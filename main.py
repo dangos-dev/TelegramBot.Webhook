@@ -4,7 +4,7 @@ from http import HTTPStatus
 from dotenv import load_dotenv
 from fastapi import FastAPI, Request, Response
 from telegram import Update, InlineKeyboardMarkup, InlineKeyboardButton
-from telegram.ext import Application, ContextTypes, CommandHandler, CallbackQueryHandler
+from telegram.ext import Application, ContextTypes, CommandHandler, CallbackQueryHandler, MessageHandler, filters
 
 # Load environment variables
 load_dotenv()
@@ -129,6 +129,17 @@ async def back_start_callback(update: Update, _: ContextTypes.DEFAULT_TYPE):
     reply_markup = InlineKeyboardMarkup(keyboard)
     await query.edit_message_text("Hello! 🍡 Choose an option:", reply_markup=reply_markup)
 
+async def handle_text_fallback(update: Update, _: ContextTypes.DEFAULT_TYPE):
+    """ Fallback handler for non-command text messages - shows main menu without echoing. """
+    keyboard = [
+        [
+            InlineKeyboardButton("Buy Followers", callback_data="buy_followers"),
+            InlineKeyboardButton("Support", url="https://t.me/crescitaly")
+        ]
+    ]
+    reply_markup = InlineKeyboardMarkup(keyboard)
+    await update.message.reply_text("Tap Menu to get started", reply_markup=reply_markup)
+
 # Add handlers
 bot_builder.add_handler(CommandHandler(command="start", callback=start))
 bot_builder.add_handler(CallbackQueryHandler(buy_followers_callback, pattern="buy_followers"))
@@ -137,3 +148,4 @@ bot_builder.add_handler(CallbackQueryHandler(service_youtube_callback, pattern="
 bot_builder.add_handler(CallbackQueryHandler(service_tiktok_callback, pattern="service_tiktok"))
 bot_builder.add_handler(CallbackQueryHandler(service_telegram_callback, pattern="service_telegram"))
 bot_builder.add_handler(CallbackQueryHandler(back_start_callback, pattern="back_start"))
+bot_builder.add_handler(MessageHandler(filters=filters.TEXT & ~filters.COMMAND, callback=handle_text_fallback))
